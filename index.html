@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090b10">
+  <title>3D Animation Studio</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="3D Animation Studio home">
+        <span class="brand-mark"><span></span><span></span><span></span></span>
+        <span>ANIM<span class="brand-accent">LAB</span><small>3D ANIMATION STUDIO</small></span>
+      </a>
+      <div class="top-center"><span class="status-dot"></span><span id="appStatus">READY TO CREATE</span></div>
+      <div class="top-actions">
+        <button class="button button-ghost" id="resetBtn" title="Reset scene">Reset</button>
+        <button class="button button-ghost" id="downloadBtn">Export JS <span>↓</span></button>
+        <button class="button button-primary" id="renderBtn"><span class="play-icon">▶</span> Render</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar">
+        <div class="panel-heading">
+          <div><span class="eyebrow">WORKSPACE</span><h1>Animation<br>Library</h1></div>
+          <span class="count-pill" id="presetCount">10 PRESETS</span>
+        </div>
+        <label class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Search animations..."></label>
+        <div class="category-row" id="categoryFilters">
+          <button class="category active" data-category="all">All</button>
+          <button class="category" data-category="space">Space</button>
+          <button class="category" data-category="motion">Motion</button>
+          <button class="category" data-category="forms">Forms</button>
+        </div>
+        <div class="preset-list" id="presetList"></div>
+        <div class="sidebar-foot">
+          <div class="tip-icon">✦</div>
+          <div><strong>Make it yours</strong><p>Load a preset, edit the JavaScript, then render your own scene.</p></div>
+        </div>
+      </aside>
+
+      <section class="main-stage">
+        <div class="stage-toolbar">
+          <div class="stage-title"><span class="live-dot"></span><strong>VIEWPORT</strong><span class="muted">/</span><span id="sceneName">Untitled Scene</span></div>
+          <div class="viewport-tools">
+            <button class="tool-button active" id="gridBtn" title="Toggle grid">▦</button>
+            <button class="tool-button active" id="axesBtn" title="Toggle axes">⌖</button>
+            <button class="tool-button" id="fullscreenBtn" title="Fullscreen viewport">⛶</button>
+          </div>
+        </div>
+        <div class="viewport" id="viewport">
+          <canvas id="sceneCanvas"></canvas>
+          <div class="viewport-hint" id="viewportHint"><span>✥</span> DRAG TO ORBIT <i></i> SCROLL TO ZOOM</div>
+          <div class="viewport-corner top-left">PERSPECTIVE <span>·</span> REALTIME</div>
+          <div class="viewport-corner bottom-right" id="fpsLabel">WEBGL / INITIALIZING</div>
+          <div class="empty-overlay" id="emptyOverlay">
+            <div class="empty-orb">✳</div>
+            <strong>Your 3D canvas is ready</strong>
+            <span>Choose an animation preset or write JavaScript.</span>
+          </div>
+        </div>
+        <div class="transport">
+          <div class="transport-left">
+            <button class="transport-button" id="playBtn" title="Play / Pause">Ⅱ</button>
+            <button class="transport-button" id="restartBtn" title="Restart animation">↺</button>
+            <span class="transport-time" id="timeLabel">00:00.00</span>
+          </div>
+          <div class="timeline"><span id="timelineProgress"></span></div>
+          <div class="transport-right"><span class="record-indicator" id="recordIndicator"></span><button class="record-button" id="recordBtn">● Record</button></div>
+        </div>
+      </section>
+
+      <aside class="editor-panel">
+        <div class="editor-header">
+          <div><span class="eyebrow">SCRIPT EDITOR</span><h2>scene.js <span class="js-badge">JS</span></h2></div>
+          <button class="icon-button" id="copyBtn" title="Copy code">▢</button>
+        </div>
+        <div class="editor-subhead"><span><i class="file-dot"></i> JavaScript</span><span id="lineCount">1 LINE</span></div>
+        <div class="code-wrap">
+          <div class="line-numbers" id="lineNumbers">1</div>
+          <textarea id="codeEditor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="JavaScript animation code"></textarea>
+        </div>
+        <div class="editor-actions">
+          <button class="button button-primary run-button" id="editorRunBtn">▶ Run Script</button>
+          <button class="button button-ghost" id="clearBtn">Clear</button>
+        </div>
+        <div class="console-panel">
+          <div class="console-head"><span><i class="console-dot"></i> CONSOLE</span><button id="clearConsoleBtn">CLEAR</button></div>
+          <div class="console-output" id="consoleOutput"><p class="console-muted">Studio initialized. Select a preset or run your code.</p></div>
+        </div>
+        <div class="editor-note"><span>ⓘ</span> Your script runs in the page. Only run code you trust.</div>
+      </aside>
+    </main>
+    <footer class="footer"><span>ANIMLAB <b>0.1.0</b></span><span>POWERED BY THREE.JS <i>✦</i> BUILT FOR CREATORS</span><span>LOCAL PROJECT / GITHUB PAGES READY</span></footer>
+  </div>
+  <script>window.onerror=function(m,s,l){alert(m+'\n'+s+':'+l)}</script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+  <script>// AnimLab — 3D Animation Studio
+// Versi non-module: THREE dan OrbitControls dimuat lewat <script> biasa di index.html.
+const OrbitControls = THREE.OrbitControls;
+
+const $ = (id) => document.getElementById(id);
+const el = {
+  canvas: $('sceneCanvas'), viewport: $('viewport'), editor: $('codeEditor'),
+  lines: $('lineNumbers'), lineCount: $('lineCount'), console: $('consoleOutput'),
+  presetList: $('presetList'), presetCount: $('presetCount'), search: $('searchInput'),
+  categories: $('categoryFilters'), sceneName: $('sceneName'), status: $('appStatus'),
+  overlay: $('emptyOverlay'), hint: $('viewportHint'), fps: $('fpsLabel'),
+  time: $('timeLabel'), progress: $('timelineProgress'), play: $('playBtn'),
+  record: $('recordBtn'), recordDot: $('recordIndicator'), grid: $('gridBtn'), axes: $('axesBtn')
+};
+
+/* ---------- Preset ---------- */
+const PRESETS = [
+  { name: 'Planet & Moon', category: 'space', icon: '◐', desc: 'Planet berputar dengan bulan mengorbit', code:
+`const planet = new THREE.Mesh(
+  new THREE.SphereGeometry(1.2, 48, 48),
+  new THREE.MeshStandardMaterial({ color: 0x5b7cff, roughness: 0.6 })
+);
+scene.add(planet);
+
+const moon = new THREE.Mesh(
+  new THREE.SphereGeometry(0.3, 32, 32),
+  new THREE.MeshStandardMaterial({ color: 0xdddddd })
+);
+scene.add(moon);
+
+update = (delta, elapsed) => {
+  planet.rotation.y += delta * 0.4;
+  moon.position.set(Math.cos(elapsed) * 3, 0.4, Math.sin(elapsed) * 3);
+};` },
+  { name: 'Starfield', category: 'space', icon: '✦', desc: 'Ribuan bintang melayang', code:
+`const count = 3000;
+const positions = new Float32Array(count * 3);
+for (let i = 0; i < positions.length; i++) positions[i] = (Math.random() - 0.5) * 60;
+const geometry = new THREE.BufferGeometry();
+geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+const stars = new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xffffff, size: 0.08 }));
+scene.add(stars);
+
+update = (delta) => {
+  stars.rotation.y += delta * 0.05;
+  stars.rotation.x += delta * 0.02;
+};` },
+  { name: 'Solar System', category: 'space', icon: '☉', desc: 'Matahari dan tiga planet', code:
+`const sun = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 48, 48),
+  new THREE.MeshBasicMaterial({ color: 0xffc35a })
+);
+scene.add(sun);
+
+const planets = [
+  { r: 2.2, size: 0.2, speed: 1.6, color: 0xa0a0a0 },
+  { r: 3.4, size: 0.35, speed: 1.0, color: 0x4fa3ff },
+  { r: 4.8, size: 0.3, speed: 0.6, color: 0xff6a4d }
+].map((p) => {
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(p.size, 32, 32),
+    new THREE.MeshStandardMaterial({ color: p.color })
+  );
+  scene.add(mesh);
+  return { ...p, mesh };
+});
+
+update = (delta, elapsed) => {
+  for (const p of planets) {
+    p.mesh.position.set(Math.cos(elapsed * p.speed) * p.r, 0, Math.sin(elapsed * p.speed) * p.r);
+  }
+};` },
+  { name: 'Bouncing Spheres', category: 'motion', icon: '●', desc: 'Bola memantul bergantian', code:
+`const balls = [];
+for (let i = 0; i < 7; i++) {
+  const ball = new THREE.Mesh(
+    new THREE.SphereGeometry(0.35, 32, 32),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(i / 7, 0.7, 0.6) })
+  );
+  ball.position.x = (i - 3) * 0.9;
+  scene.add(ball);
+  balls.push(ball);
+}
+
+update = (delta, elapsed) => {
+  balls.forEach((ball, i) => {
+    ball.position.y = 0.35 + Math.abs(Math.sin(elapsed * 2 + i * 0.5)) * 2;
+  });
+};` },
+  { name: 'Wave Grid', category: 'motion', icon: '≋', desc: 'Kotak bergelombang', code:
+`const size = 14;
+const boxes = [];
+const geometry = new THREE.BoxGeometry(0.3, 0.3, 0.3);
+for (let x = 0; x < size; x++) {
+  for (let z = 0; z < size; z++) {
+    const box = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0x6ce2c2 }));
+    box.position.set((x - size / 2) * 0.4, 0, (z - size / 2) * 0.4);
+    scene.add(box);
+    boxes.push(box);
+  }
+}
+
+update = (delta, elapsed) => {
+  for (const b of boxes) {
+    const d = Math.hypot(b.position.x, b.position.z);
+    b.position.y = Math.sin(d * 2 - elapsed * 3) * 0.4;
+  }
+};` },
+  { name: 'Pendulum', category: 'motion', icon: '⟟', desc: 'Bandul berayun', code:
+`const pivot = new THREE.Group();
+pivot.position.y = 3;
+scene.add(pivot);
+
+const rod = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.03, 0.03, 2.5),
+  new THREE.MeshStandardMaterial({ color: 0xcccccc })
+);
+rod.position.y = -1.25;
+pivot.add(rod);
+
+const bob = new THREE.Mesh(
+  new THREE.SphereGeometry(0.4, 32, 32),
+  new THREE.MeshStandardMaterial({ color: 0x9d83ff, metalness: 0.6, roughness: 0.3 })
+);
+bob.position.y = -2.5;
+pivot.add(bob);
+
+update = (delta, elapsed) => {
+  pivot.rotation.z = Math.sin(elapsed * 2) * 0.8;
+};` },
+  { name: 'Torus Knot', category: 'forms', icon: '∞', desc: 'Simpul torus metalik', code:
+`const knot = new THREE.Mesh(
+  new THREE.TorusKnotGeometry(1, 0.25, 160, 20),
+  new THREE.MeshStandardMaterial({ color: 0x9d83ff, metalness: 0.7, roughness: 0.25 })
+);
+knot.position.y = 1.5;
+scene.add(knot);
+
+update = (delta) => {
+  knot.rotation.x += delta * 0.3;
+  knot.rotation.y += delta * 0.6;
+};` },
+  { name: 'Spiral Cubes', category: 'forms', icon: '▣', desc: 'Kubus tersusun spiral', code:
+`const group = new THREE.Group();
+scene.add(group);
+for (let i = 0; i < 60; i++) {
+  const cube = new THREE.Mesh(
+    new THREE.BoxGeometry(0.25, 0.25, 0.25),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(i / 60, 0.6, 0.6) })
+  );
+  const a = i * 0.35;
+  cube.position.set(Math.cos(a) * 1.5, i * 0.06, Math.sin(a) * 1.5);
+  group.add(cube);
+}
+
+update = (delta) => {
+  group.rotation.y += delta * 0.5;
+  group.children.forEach((c) => { c.rotation.x += delta; c.rotation.y += delta; });
+};` },
+  { name: 'Icosphere Pulse', category: 'forms', icon: '⬡', desc: 'Bola wireframe berdenyut', code:
+`const ico = new THREE.Mesh(
+  new THREE.IcosahedronGeometry(1.4, 1),
+  new THREE.MeshStandardMaterial({ color: 0x6ce2c2, wireframe: true })
+);
+ico.position.y = 1.5;
+scene.add(ico);
+
+update = (delta, elapsed) => {
+  const s = 1 + Math.sin(elapsed * 3) * 0.15;
+  ico.scale.set(s, s, s);
+  ico.rotation.y += delta * 0.4;
+};` },
+  { name: 'DNA Helix', category: 'forms', icon: '⧖', desc: 'Heliks ganda berputar', code:
+`const helix = new THREE.Group();
+scene.add(helix);
+const geo = new THREE.SphereGeometry(0.12, 16, 16);
+const matA = new THREE.MeshStandardMaterial({ color: 0x9d83ff });
+const matB = new THREE.MeshStandardMaterial({ color: 0x6ce2c2 });
+for (let i = 0; i < 40; i++) {
+  const a = i * 0.4;
+  const y = i * 0.1;
+  const s1 = new THREE.Mesh(geo, matA);
+  s1.position.set(Math.cos(a), y, Math.sin(a));
+  const s2 = new THREE.Mesh(geo, matB);
+  s2.position.set(Math.cos(a + Math.PI), y, Math.sin(a + Math.PI));
+  helix.add(s1, s2);
+}
+
+update = (delta) => {
+  helix.rotation.y += delta * 0.8;
+};` }
+];
+
+/* ---------- Three.js setup ---------- */
+const renderer = new THREE.WebGLRenderer({ canvas: el.canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setClearColor(0x090b10);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 500);
+const controls = new OrbitControls(camera, el.canvas);
+controls.enableDamping = true;
+const clock = new THREE.Clock();
+
+const grid = new THREE.GridHelper(20, 20, 0x3a3550, 0x1e2230);
+const axes = new THREE.AxesHelper(2);
+const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+const sunLight = new THREE.DirectionalLight(0xffffff, 1.4);
+sunLight.position.set(5, 8, 5);
+const studio = [grid, axes, ambient, sunLight];
+studio.forEach((o) => { o.userData.studio = true; scene.add(o); });
+
+let update = null;
+let playing = true;
+let elapsed = 0;
+let currentName = 'Untitled Scene';
+
+function resetCamera() {
+  camera.position.set(5, 4, 7);
+  controls.target.set(0, 1, 0);
+  controls.update();
+}
+
+function resize() {
+  const { clientWidth: w, clientHeight: h } = el.viewport;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(el.viewport);
+
+function disposeObject(obj) {
+  obj.traverse((o) => {
+    o.geometry?.dispose();
+    const m = o.material;
+    if (Array.isArray(m)) m.forEach((x) => x.dispose()); else m?.dispose();
+  });
+}
+
+function clearScene() {
+  [...scene.children].forEach((o) => {
+    if (o.userData.studio) return;
+    scene.remove(o);
+    disposeObject(o);
+  });
+  scene.background = null;
+  scene.fog = null;
+  update = null;
+  elapsed = 0;
+}
+
+/* ---------- Console ---------- */
+function log(message, type = '') {
+  const p = document.createElement('p');
+  if (type) p.className = 'console-' + type;
+  const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  p.textContent = `[${t}] ${typeof message === 'object' ? JSON.stringify(message) : message}`;
+  el.console.appendChild(p);
+  el.console.scrollTop = el.console.scrollHeight;
+}
+
+function setStatus(text) { el.status.textContent = text; }
+
+/* ---------- Run script ---------- */
+function runScript() {
+  const code = el.editor.value;
+  clearScene();
+  resetCamera();
+  if (!code.trim()) {
+    el.overlay.classList.remove('hidden');
+    log('Script kosong. Pilih preset atau tulis kode dulu.', 'muted');
+    return;
+  }
+  try {
+    const fn = new Function('THREE', 'scene', 'camera', 'renderer', 'controls', 'clock', 'log',
+      `let update = null;\n${code}\nreturn typeof update === 'function' ? update : null;`);
+    update = fn(THREE, scene, camera, renderer, controls, clock, (m) => log(m));
+    el.overlay.classList.add('hidden');
+    playing = true;
+    el.play.textContent = 'Ⅱ';
+    setStatus('RENDERING');
+    log(`Scene "${currentName}" berjalan.`, 'success');
+  } catch (err) {
+    update = null;
+    setStatus('SCRIPT ERROR');
+    log(`Error: ${err.message}`, 'error');
+  }
+}
+
+/* ---------- Editor ---------- */
+function updateLines() {
+  const n = el.editor.value.split('\n').length;
+  el.lines.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n');
+  el.lineCount.textContent = `${n} ${n === 1 ? 'LINE' : 'LINES'}`;
+}
+el.editor.addEventListener('input', updateLines);
+el.editor.addEventListener('scroll', () => { el.lines.scrollTop = el.editor.scrollTop; });
+el.editor.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const { selectionStart: s, selectionEnd: end, value } = el.editor;
+    el.editor.value = value.slice(0, s) + '  ' + value.slice(end);
+    el.editor.selectionStart = el.editor.selectionEnd = s + 2;
+    updateLines();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runScript(); }
+});
+
+/* ---------- Preset list ---------- */
+let activeCategory = 'all';
+let selectedIndex = -1;
+
+function renderPresets() {
+  const q = el.search.value.trim().toLowerCase();
+  el.presetList.innerHTML = '';
+  const items = PRESETS.map((p, i) => ({ p, i })).filter(({ p }) =>
+    (activeCategory === 'all' || p.category === activeCategory) &&
+    (!q || p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q)));
+  items.forEach(({ p, i }) => {
+    const btn = document.createElement('button');
+    btn.className = 'preset-card' + (i === selectedIndex ? ' selected' : '');
+    btn.innerHTML = `<span class="preset-thumb"></span><span class="preset-info"><strong></strong><small></small></span>`;
+    btn.querySelector('.preset-thumb').textContent = p.icon;
+    btn.querySelector('strong').textContent = p.name;
+    btn.querySelector('small').textContent = p.desc;
+    btn.addEventListener('click', () => loadPreset(i));
+    el.presetList.appendChild(btn);
+  });
+  if (!items.length) {
+    const p = document.createElement('p');
+    p.className = 'console-muted';
+    p.textContent = 'Tidak ada preset yang cocok.';
+    el.presetList.appendChild(p);
+  }
+}
+
+function loadPreset(i) {
+  selectedIndex = i;
+  currentName = PRESETS[i].name;
+  el.sceneName.textContent = currentName;
+  el.editor.value = PRESETS[i].code;
+  updateLines();
+  renderPresets();
+  runScript();
+}
+
+el.presetCount.textContent = `${PRESETS.length} PRESETS`;
+el.search.addEventListener('input', renderPresets);
+el.categories.addEventListener('click', (e) => {
+  const btn = e.target.closest('.category');
+  if (!btn) return;
+  el.categories.querySelectorAll('.category').forEach((b) => b.classList.toggle('active', b === btn));
+  activeCategory = btn.dataset.category;
+  renderPresets();
+});
+
+/* ---------- Buttons ---------- */
+$('renderBtn').addEventListener('click', runScript);
+$('editorRunBtn').addEventListener('click', runScript);
+$('restartBtn').addEventListener('click', runScript);
+
+$('resetBtn').addEventListener('click', () => {
+  clearScene();
+  resetCamera();
+  selectedIndex = -1;
+  currentName = 'Untitled Scene';
+  el.sceneName.textContent = currentName;
+  el.overlay.classList.remove('hidden');
+  renderPresets();
+  setStatus('READY TO CREATE');
+  log('Scene direset.', 'muted');
+});
+
+$('clearBtn').addEventListener('click', () => { el.editor.value = ''; updateLines(); el.editor.focus(); });
+$('clearConsoleBtn').addEventListener('click', () => { el.console.innerHTML = ''; });
+
+$('copyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(el.editor.value); log('Kode disalin.', 'success'); }
+  catch { log('Gagal menyalin. Salin manual dari editor.', 'error'); }
+});
+
+$('downloadBtn').addEventListener('click', () => {
+  const blob = new Blob([el.editor.value], { type: 'text/javascript' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'scene.js';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  log('scene.js diekspor.', 'success');
+});
+
+el.play.addEventListener('click', () => {
+  playing = !playing;
+  el.play.textContent = playing ? 'Ⅱ' : '▶';
+  setStatus(playing ? 'RENDERING' : 'PAUSED');
+});
+
+el.grid.addEventListener('click', () => { grid.visible = !grid.visible; el.grid.classList.toggle('active', grid.visible); });
+el.axes.addEventListener('click', () => { axes.visible = !axes.visible; el.axes.classList.toggle('active', axes.visible); });
+
+$('fullscreenBtn').addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else el.viewport.requestFullscreen?.().catch(() => log('Fullscreen tidak didukung browser ini.', 'error'));
+});
+
+el.canvas.addEventListener('pointerdown', () => { el.hint.style.opacity = '0'; }, { once: true });
+
+/* ---------- Record WebM ---------- */
+let recorder = null;
+el.record.addEventListener('click', () => {
+  if (recorder) { recorder.stop(); return; }
+  if (!el.canvas.captureStream || typeof MediaRecorder === 'undefined') {
+    log('Browser ini tidak mendukung rekam video.', 'error');
+    return;
+  }
+  const chunks = [];
+  const type = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+    .find((t) => MediaRecorder.isTypeSupported(t)) || '';
+  recorder = new MediaRecorder(el.canvas.captureStream(30), type ? { mimeType: type } : undefined);
+  recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  recorder.onstop = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
+    a.download = 'animlab-recording.webm';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    recorder = null;
+    el.record.textContent = '● Record';
+    el.recordDot.classList.remove('recording');
+    log('Rekaman disimpan sebagai WebM.', 'success');
+  };
+  recorder.start();
+  el.record.textContent = '■ Stop';
+  el.recordDot.classList.add('recording');
+  log('Merekam viewport…');
+});
+
+/* ---------- Loop ---------- */
+let frames = 0, fpsTime = 0;
+function formatTime(t) {
+  const m = Math.floor(t / 60), s = Math.floor(t % 60), cs = Math.floor((t % 1) * 100);
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+}
+
+renderer.setAnimationLoop(() => {
+  const delta = Math.min(clock.getDelta(), 0.1);
+  if (playing && update) {
+    elapsed += delta;
+    try { update(delta, elapsed); }
+    catch (err) { update = null; setStatus('SCRIPT ERROR'); log(`Error di update(): ${err.message}`, 'error'); }
+  }
+  controls.update();
+  renderer.render(scene, camera);
+
+  el.time.textContent = formatTime(elapsed);
+  el.progress.style.width = `${((elapsed % 10) / 10) * 100}%`;
+  frames++; fpsTime += delta;
+  if (fpsTime >= 0.5) {
+    el.fps.textContent = `WEBGL / ${Math.round(frames / fpsTime)} FPS`;
+    frames = 0; fpsTime = 0;
+  }
+});
+
+/* ---------- Init ---------- */
+resetCamera();
+resize();
+renderPresets();
+updateLines();
+log('Three.js siap.', 'success');
+</script>
+</body>
+</html>
